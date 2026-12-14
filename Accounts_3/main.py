@@ -2,6 +2,8 @@ from PyQt5.QtWidgets import QApplication, QMessageBox
 from PyQt5.QtCore import Qt
 import sys
 import os
+from pathlib import Path
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, scoped_session
 from database.users import init_db
@@ -12,9 +14,11 @@ def main():
         app = QApplication(sys.argv)
         app.setLayoutDirection(Qt.RightToLeft)
         
+        load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
+
         # تهيئة قاعدة البيانات
         db_path = os.path.join(os.path.dirname(__file__), 'accounting.db')
-        engine = create_engine(f'sqlite:///{db_path}', echo=True)
+        engine = create_engine(f'sqlite:///{db_path}', echo=False)
         
         # إنشاء جلسة قاعدة البيانات
         Session = scoped_session(sessionmaker(bind=engine))

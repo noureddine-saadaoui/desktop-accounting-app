@@ -1,0 +1,22 @@
+# Secrets and local databases
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite3
+*.sqlite3-*
+
+# Virtual environments / generated files
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+*.log
+.idea/
+.vscode/
+build/
+dist/

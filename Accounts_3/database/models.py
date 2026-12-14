@@ -140,6 +140,6 @@ class TransactionItem(Base):
     product = relationship("Product", back_populates="transaction_items")
 
 def init_db():
-    engine = create_engine('sqlite:///accounting.db', echo=True)
+    engine = create_engine('sqlite:///accounting.db', echo=False)
     Base.metadata.create_all(engine)
     return engine
