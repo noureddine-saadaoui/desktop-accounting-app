@@ -100,5 +100,41 @@ class AccountingSmokeTests(unittest.TestCase):
             self.assertTrue(widget.findChildren(QLabel))
             widget.close()
 
+class PackagingPathTests(unittest.TestCase):
+    def test_resource_path_locates_stylesheet(self):
+        from app_paths import resource_path
+        self.assertTrue(resource_path("gui", "style.qss").is_file())
+
+    def test_data_directory_and_database_engine_are_separate(self):
+        from app_paths import data_directory, database_path, database_engine, resource_path
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"APP_DATA_DIR": directory}):
+            self.assertEqual(data_directory(), Path(directory).resolve())
+            path = database_path()
+            self.assertEqual(path.name, "accounting.db")
+            self.assertNotEqual(path.parent, resource_path())
+            engine = database_engine(path)
+            try:
+                self.assertEqual(Path(engine.url.database), path)
+                self.assertFalse(path.exists())
+            finally:
+                engine.dispose()
+
+    def test_source_directory_cannot_be_data_directory(self):
+        from app_paths import resource_path, database_path
+        with patch.dict(os.environ, {"APP_DATA_DIR": str(resource_path())}):
+            with self.assertRaises(ValueError):
+                database_path()
+
+    def test_explicit_missing_font_is_rejected(self):
+        from app_paths import arabic_font_path
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"APP_ARABIC_FONT": str(Path(directory) / "missing.ttf")}):
+            with self.assertRaises(FileNotFoundError):
+                arabic_font_path()
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

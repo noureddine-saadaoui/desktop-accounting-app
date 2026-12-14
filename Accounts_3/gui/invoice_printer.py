@@ -7,13 +7,15 @@ from reportlab.pdfbase.ttfonts import TTFont
 import arabic_reshaper
 from bidi.algorithm import get_display
 from datetime import datetime
-import os
+from app_paths import arabic_font_path
+from sqlalchemy.orm import Session
+from database.models import Transaction, Product
 
 class InvoicePrinter:
     def __init__(self, engine):
         self.engine = engine
         # تسجيل الخط العربي
-        font_path = os.path.join(os.path.dirname(__file__), '..', 'fonts', 'arial.ttf')
+        font_path = str(arabic_font_path())
         pdfmetrics.registerFont(TTFont('Arabic', font_path))
 
     def create_invoice(self, transaction_id, output_path):

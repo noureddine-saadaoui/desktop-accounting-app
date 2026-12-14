@@ -1,6 +1,7 @@
 from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QLabel, QSystemTrayIcon, 
                            QMenu, QAction, QPushButton, QScrollArea)
 from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QObject
+from PyQt5.QtWidgets import QApplication, QStyle
 from PyQt5.QtGui import QIcon
 from sqlalchemy.orm import Session
 from database.models import Product, Transaction, Customer, TransactionType
@@ -17,7 +18,7 @@ class NotificationSystem(QObject):
 
     def setup_tray(self):
         self.tray_icon = QSystemTrayIcon()
-        self.tray_icon.setIcon(QIcon("images/logo.png"))
+        self.tray_icon.setIcon(QApplication.style().standardIcon(QStyle.SP_MessageBoxInformation))
         
         # إنشاء قائمة النظام
         tray_menu = QMenu()
