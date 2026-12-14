@@ -1,3 +1,4 @@
+import os
 from sqlalchemy import Column, Integer, String, Boolean, ForeignKey, Table, DateTime
 from sqlalchemy.orm import relationship
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -64,7 +65,25 @@ class AuditLog(Base):
     timestamp = Column(DateTime, default=datetime.now)
 
 # تحديث دالة init_db لإضافة البيانات الأولية
+def bootstrap_admin_credentials():
+    """Read first-run admin values; never supply a built-in password."""
+    username = os.getenv("APP_ADMIN_USERNAME", "").strip()
+    password = os.getenv("APP_ADMIN_PASSWORD", "")
+    full_name = os.getenv("APP_ADMIN_FULL_NAME", "").strip() or username
+    email = os.getenv("APP_ADMIN_EMAIL", "").strip()
+    if not username or len(username) > 50:
+        raise ValueError("Set a valid APP_ADMIN_USERNAME for the first run")
+    if len(password) < 12:
+        raise ValueError("Set a new APP_ADMIN_PASSWORD of at least 12 characters")
+    if len(full_name) > 100 or len(email) > 100:
+        raise ValueError("First-run admin profile fields are too long")
+    return username, password, full_name, email
+
+
+
 def init_db(engine):
+    # Validate before creating a new SQLite database or its tables.
+    admin_username, admin_password, admin_full_name, admin_email = bootstrap_admin_credentials()
     Base.metadata.create_all(engine)
     
     # إضافة الأدوار والصلاحيات الأساسية
@@ -103,13 +122,13 @@ def init_db(engine):
             
             session.add_all([admin_role, accountant_role, cashier_role])
             
-            # إنشاء حساب المدير الافتراضي
+            # Create the administrator from local first-run configuration.
             admin_user = User(
-                username="demo-admin",
-                full_name="Demo Administrator",
-                email="admin@example.invalid",
+                username=admin_username,
+                full_name=admin_full_name,
+                email=admin_email,
             )
-            admin_user.set_password("DEMO_ADMIN_PASSWORD_DISABLED")
+            admin_user.set_password(admin_password)
             admin_user.roles = [admin_role]
             
             session.add(admin_user)

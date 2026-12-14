@@ -148,7 +148,12 @@ class BackupDialog(QDialog):
                 with zipfile.ZipFile(backup_path, 'r') as zipf:
                     self.progress.setValue(30)
                     # استخراج الملفات
-                    zipf.extractall(os.path.dirname(self.db_path))
+                    names = zipf.namelist()
+                    allowed = {"accounting.db", "settings.json"}
+                    if ("accounting.db" not in names or len(names) != len(set(names))
+                            or any(name not in allowed for name in names)):
+                        raise ValueError("Invalid backup: unexpected archive members")
+                    zipf.extractall(os.path.dirname(self.db_path), members=names)
             else:
                 self.progress.setValue(30)
                 # نسخ الملفات مباشرة
