@@ -1,41 +1,75 @@
-# Python accounting desktop prototype
+# Accounting Desktop Application
 
-Student desktop business-management prototype based on PyQt5, SQLAlchemy and SQLite.
-Implemented modules include sales, purchases, inventory, contacts and reporting.
-Some reporting and printing features remain incomplete.
+Educational Arabic-language, right-to-left desktop business-management prototype built with Python, PyQt5, SQLAlchemy and SQLite. It demonstrates a relational model and several user-interface workflows, not certified accounting software.
 
-## Local setup
+## Implemented modules and limitations
 
-- Create and activate a fresh virtual environment.
-- Run `pip install -r Accounts_3/requirements.txt` in the repository root.
-- Back up the existing database before any changes. If it is kept locally, the
-  existing accounts and records remain unchanged. Change any previous default
-  administrator password through the application's user management interface.
-- For a fresh demo database, use a separate local copy without an existing
-  database. Copy `Accounts_3/.env.example` to `Accounts_3/.env`.
-  Supply a new unique administrator username and a password of at least
-  12 characters. Optional name and email can be configured locally.
-- Start with `python Accounts_3/main.py`. The administrator is created only
-  during initialization of a new database. No default password is embedded.
-- Remove the first-run credentials from the local environment after successful initialization.
+| Module | Scope and evidence |
+| --- | --- |
+| Sales and purchasing | Product selection, quantities, totals, transaction records and stock logic in `gui/sales.py` and `gui/purchases.py`. Barcode handlers and print methods are placeholders; invoice printing is not complete. |
+| Inventory and contacts | Product/customer/supplier management, search and contact Excel export in `gui/inventory.py` and `gui/contacts.py`. |
+| Finance and accounting | Income/expense records and report routines in `gui/finance.py` and `gui/accounting.py`. Financial accuracy has not been independently validated. |
+| Reports and invoices | PDF/Excel/report generation code exists in `gui/reports.py`, `gui/invoice_printer.py` and `gui/smart_reports.py`; end-to-end export and printing are not verified. |
+| User accounts and audit | Role/permission models, hashed passwords, login dialogs and audit log routines in `database/users.py`, `database/audit.py` and `gui/login.py`. Complete authorization coverage is not established. |
+| Backup and notifications | Local backup/restore routines and notification/alert code exist, but restore and monitoring are not validated. |
+| Dashboard / advanced analytics | `gui/dashboard.py` and `gui/advanced_reports.py` are placeholder widgets. Do not treat them as completed dashboards. |
 
-Generated PyInstaller build artifacts and Python bytecode caches have been
-removed from this security branch. Source files, the existing SQLite database,
-the QSS resources and the PyInstaller spec remain unchanged.
-The ignore rules prevent new accidental additions.
+## Architecture
 
-## Optional packaging
+```mermaid
+flowchart TD
+    A["main.py: QApplication, local DB configuration"] --> W["MainWindow / login and PyQt5 widgets"]
+    W --> G["Sales, purchases, inventory, finance, reports, contacts"]
+    W --> U["User and audit modules"]
+    G --> S["SQLAlchemy sessions and models"]
+    U --> S
+    S --> DB[("Local SQLite accounting.db")]
+    G -. "report routines" .-> R["ReportLab / XlsxWriter / Matplotlib"]
+```
 
-The build dependency is separate from the runtime dependencies. To regenerate
-the desktop package in an isolated local environment (after functional validation):
+```text
+Accounts_3/
+  main.py               desktop entry point
+  database/             models, users, roles, audit
+  gui/                  PyQt5 widgets, reports, QSS style
+  tests/                isolated smoke tests
+  requirements.txt      runtime dependencies
+  requirements-build.txt optional packaging dependency
+  accounting.spec       existing PyInstaller configuration (not validated)
+  .env.example          first-run configuration template
+```
+
+## Installation and safe demo
+
+Use Python 3.11 in a fresh virtual environment from the repository root.
+
+```bash
+python -m venv .venv
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# Linux/macOS: source .venv/bin/activate
+python -m pip install -r Accounts_3/requirements.txt
+python -m pip check
+```
+
+For a fresh demo, copy `Accounts_3` to a separate local folder, excluding the original SQLite database, .env and generated caches. Do not delete or overwrite the existing database. For example:
+
+```bash
+python -c "import shutil; shutil.copytree('Accounts_3', '../accounting-demo', ignore=shutil.ignore_patterns('accounting.db', '.env', '__pycache__', 'build', 'dist'))"
+```
+
+In that demo folder, copy `.env.example` to `.env` and set a unique local administrator username and a new password of at least 12 characters. Optional profile values may be fictitious. Never commit the .env. Run `python ../accounting-demo/main.py` from the repository root with the virtual environment active. The first-run initializer creates the demo database and an administrator; existing databases are not reinitialized. Remove bootstrap credentials from the environment after successful setup.
+
+## Isolated smoke tests
 
 ```bash
 cd Accounts_3
-python -m pip install -r requirements-build.txt
-python -m PyInstaller accounting.spec
+python -m unittest discover -s tests -v
 ```
 
-The generated build and distribution folders are ignored. Packaging has not
-been verified here; check missing assets and runtime dependencies locally.
-Use fictitious data for portfolio screenshots; do not publish actual client
-data or login details. A full functional desktop test is still required.
+These tests exercise first-run schema/bootstrap, password hashing and verification, transaction relationships, audit logging, and headless import/display of placeholder widgets. They use synthetic records and in-memory SQLite, not the versioned database. The GitHub Actions workflow runs on the desktop security branch with Python 3.11; review the actual job result under [Actions](https://github.com/noureddine-saadaoui/pythonApp/actions).
+
+These tests do not prove production accounting accuracy, complete GUI workflows, backup/restore correctness, printing, or authorization security.
+
+## Packaging and data protection
+
+PyInstaller is optional. The existing `accounting.spec` currently includes the SQLite database as a bundled resource. Do **not** build or distribute it with original data; review the spec and rebuild with dummy data only after backup and explicit approval. The prior generated build artifacts were removed; the original database remains unchanged. Use only fictitious data for portfolio screenshots.
