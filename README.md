@@ -19,7 +19,23 @@ Some reporting and printing features remain incomplete.
   during initialization of a new database. No default password is embedded.
 - Remove the first-run credentials from the local environment after successful initialization.
 
-No database, source folder or compilation artifact has been removed by this
-security branch. The ignore rules prevent new accidental additions.
+Generated PyInstaller build artifacts and Python bytecode caches have been
+removed from this security branch. Source files, the existing SQLite database,
+the QSS resources and the PyInstaller spec remain unchanged.
+The ignore rules prevent new accidental additions.
+
+## Optional packaging
+
+The build dependency is separate from the runtime dependencies. To regenerate
+the desktop package in an isolated local environment (after functional validation):
+
+```bash
+cd Accounts_3
+python -m pip install -r requirements-build.txt
+python -m PyInstaller accounting.spec
+```
+
+The generated build and distribution folders are ignored. Packaging has not
+been verified here; check missing assets and runtime dependencies locally.
 Use fictitious data for portfolio screenshots; do not publish actual client
 data or login details. A full functional desktop test is still required.
