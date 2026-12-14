@@ -3,6 +3,7 @@ from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QTableWidget,
                              QDoubleSpinBox, QTableWidgetItem, QMessageBox, QDialog,
                              QFrame, QGridLayout, QHeaderView, QDateEdit)
 from PyQt5.QtCore import Qt, QDate
+from PyQt5.QtWidgets import QStyle
 from PyQt5.QtGui import QIcon, QColor, QPixmap
 from sqlalchemy.orm import Session
 from database.models import Transaction, TransactionItem, Product, Supplier, TransactionType
@@ -213,7 +214,7 @@ class PurchasesWidget(QWidget):
 
         # إضافة شعار المشتريات
         purchases_icon = QLabel()
-        purchases_icon_pixmap = QPixmap("images/purchases.png")
+        purchases_icon_pixmap = self.style().standardIcon(QStyle.SP_FileDialogDetailedView).pixmap(48, 48)
         if not purchases_icon_pixmap.isNull():
             purchases_icon.setPixmap(purchases_icon_pixmap.scaled(48, 48, Qt.KeepAspectRatio, Qt.SmoothTransformation))
         

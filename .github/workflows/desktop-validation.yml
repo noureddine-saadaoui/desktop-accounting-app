@@ -32,3 +32,48 @@ jobs:
         run: python -m pip check
       - name: Run offline smoke tests
         run: python -m unittest discover -s tests -v
+
+  windows-package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      QT_QPA_PLATFORM: offscreen
+      MPLBACKEND: Agg
+    defaults:
+      run:
+        working-directory: Accounts_3
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install build and runtime requirements
+        run: python -m pip install -r requirements-build.txt
+      - name: Check dependencies and run isolated tests
+        run: |
+          python -m pip check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m unittest discover -s tests -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows executable with PyInstaller
+        run: |
+          python -m PyInstaller --clean --noconfirm accounting.spec
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify bundle excludes databases and secrets
+        run: |
+          $bundle = "dist/AccountingDesktop"
+          if (!(Test-Path "$bundle/AccountingDesktop.exe")) { throw "Missing executable" }
+          if (!(Test-Path "$bundle/_internal/gui/style.qss")) { throw "Missing stylesheet" }
+          $sensitive = Get-ChildItem $bundle -Recurse -File -Force | Where-Object {
+            $_.Name -match '(?i)(\.db($|-)|\.sqlite3?($|-)|^\.env($|\.))'
+          }
+          if ($sensitive) { throw "A database or dotenv file was bundled" }
+          Write-Output "Bundle executable, stylesheet and sensitive-file exclusion verified."
+      - name: Run packaged smoke test with synthetic data
+        run: |
+          $process = Start-Process -FilePath (Resolve-Path "dist/AccountingDesktop/AccountingDesktop.exe").Path -ArgumentList "--smoke-test" -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Packaged smoke test failed: exit $($process.ExitCode)" }
+          Write-Output "Packaged smoke test passed."

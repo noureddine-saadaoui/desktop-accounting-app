@@ -51,13 +51,15 @@ python -m pip install -r Accounts_3/requirements.txt
 python -m pip check
 ```
 
-For a fresh demo, copy `Accounts_3` to a separate local folder, excluding the original SQLite database, .env and generated caches. Do not delete or overwrite the existing database. For example:
+The application now stores its working database in a per-user writable directory, not beside the source or executable. On Windows the default is `%LOCALAPPDATA%/AccountingDesktop/accounting.db`; on Linux it is under `$XDG_DATA_HOME` (or `~/.local/share`), and on macOS under `~/Library/Application Support`. Set `APP_DATA_DIR` in the process environment before launching to choose a different directory; it must not be the application source or bundle directory. The historical tracked database is never opened or migrated automatically.
+
+For a disposable source demo, optionally copy only the application code to a separate folder, excluding the old database and .env. Example:
 
 ```bash
 python -c "import shutil; shutil.copytree('Accounts_3', '../accounting-demo', ignore=shutil.ignore_patterns('accounting.db', '.env', '__pycache__', 'build', 'dist'))"
 ```
 
-In that demo folder, copy `.env.example` to `.env` and set a unique local administrator username and a new password of at least 12 characters. Optional profile values may be fictitious. Never commit the .env. Run `python ../accounting-demo/main.py` from the repository root with the virtual environment active. The first-run initializer creates the demo database and an administrator; existing databases are not reinitialized. Remove bootstrap credentials from the environment after successful setup.
+Place a local .env in the chosen per-user data directory (or, for source development only, beside main.py). Use .env.example as a template and set a unique local administrator username and a new password of at least 12 characters. Optional profile values may be fictitious. Never commit the .env. Run `python ../accounting-demo/main.py` from the repository root with the virtual environment active. The first-run initializer creates a new local database and an administrator; existing databases are not reinitialized. If you want the historical data, back it up and verify it first, then manually copy a reviewed backup to the persistent directory while the application is closed. Never overwrite another database without a backup. The backup dialog now targets the active engine's actual database. Remove bootstrap credentials from the environment after successful setup.
 
 ## Isolated smoke tests
 
@@ -66,10 +68,18 @@ cd Accounts_3
 python -m unittest discover -s tests -v
 ```
 
-These tests exercise first-run schema/bootstrap, password hashing and verification, transaction relationships, audit logging, and headless import/display of placeholder widgets. They use synthetic records and in-memory SQLite, not the versioned database. The GitHub Actions workflow runs on the desktop security branch with Python 3.11; review the actual job result under [Actions](https://github.com/noureddine-saadaoui/pythonApp/actions).
+These tests exercise first-run schema/bootstrap, password hashing and verification, transaction relationships, audit logging, and headless import/display of placeholder widgets. They use synthetic records and in-memory SQLite, not the versioned database. The workflow covers Python 3.11 on Ubuntu and Windows, including data/resource path tests and a Windows PyInstaller package smoke test; verify the actual run under [Actions](https://github.com/noureddine-saadaoui/pythonApp/actions).
 
 These tests do not prove production accounting accuracy, complete GUI workflows, backup/restore correctness, printing, or authorization security.
 
 ## Packaging and data protection
 
-PyInstaller is optional. The existing `accounting.spec` currently includes the SQLite database as a bundled resource. Do **not** build or distribute it with original data; review the spec and rebuild with dummy data only after backup and explicit approval. The prior generated build artifacts were removed; the original database remains unchanged. Use only fictitious data for portfolio screenshots.
+The PyInstaller 6 spec builds a one-directory Windows bundle and includes only the QSS stylesheet as application data. Icons use Qt standard resources; PDF routines use an installed Arabic-capable font (optionally configure `APP_ARABIC_FONT` locally) rather than shipping an unlicensed font. No historical database or .env is packaged.
+
+```powershell
+cd Accounts_3
+python -m pip install -r requirements-build.txt
+python -m PyInstaller --clean --noconfirm accounting.spec
+```
+
+Run `dist/AccountingDesktop/AccountingDesktop.exe` from the resulting complete directory. CI verifies the executable and stylesheet, checks the bundle for database/dotenv files and runs `--smoke-test` with synthetic in-memory data. No release artifact is uploaded. Real printing, financial accuracy, full GUI workflows and restore correctness are still unverified. Use only fictitious data for portfolio screenshots.
