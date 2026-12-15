@@ -35,7 +35,7 @@ Accounts_3/
   tests/                isolated smoke tests
   requirements.txt      runtime dependencies
   requirements-build.txt optional packaging dependency
-  accounting.spec       existing PyInstaller configuration (not validated)
+  accounting.spec       Windows PyInstaller 6 configuration
   .env.example          first-run configuration template
 ```
 
@@ -51,24 +51,21 @@ python -m pip install -r Accounts_3/requirements.txt
 python -m pip check
 ```
 
-The application now stores its working database in a per-user writable directory, not beside the source or executable. On Windows the default is `%LOCALAPPDATA%/AccountingDesktop/accounting.db`; on Linux it is under `$XDG_DATA_HOME` (or `~/.local/share`), and on macOS under `~/Library/Application Support`. Set `APP_DATA_DIR` in the process environment before launching to choose a different directory; it must not be the application source or bundle directory. The historical tracked database is never opened or migrated automatically.
+The application now stores its working database in a per-user writable directory, not beside the source or executable. On Windows the default is `%LOCALAPPDATA%/AccountingDesktop/accounting.db`; on Linux it is under `$XDG_DATA_HOME` (or `~/.local/share`), and on macOS under `~/Library/Application Support`. Set `APP_DATA_DIR` in the process environment before launching to choose a different directory; it must not be the application source or bundle directory. The backed-up historical `Accounts_3/accounting.db` is no longer tracked on this branch and is never opened or migrated automatically. Historical commits and unchanged branches may still contain sensitive records.
 
-For a disposable source demo, optionally copy only the application code to a separate folder, excluding the old database and .env. Example:
+For a disposable source demo, choose an empty, separate local data directory using `APP_DATA_DIR` before launching. Place a local .env in that directory (or, for source development only, beside main.py). Use .env.example as a template and set a unique local administrator username and a new password of at least 12 characters. Optional profile values may be fictitious. Never commit the .env or SQLite files.
 
-```bash
-python -c "import shutil; shutil.copytree('Accounts_3', '../accounting-demo', ignore=shutil.ignore_patterns('accounting.db', '.env', '__pycache__', 'build', 'dist'))"
-```
-
-Place a local .env in the chosen per-user data directory (or, for source development only, beside main.py). Use .env.example as a template and set a unique local administrator username and a new password of at least 12 characters. Optional profile values may be fictitious. Never commit the .env. Run `python ../accounting-demo/main.py` from the repository root with the virtual environment active. The first-run initializer creates a new local database and an administrator; existing databases are not reinitialized. If you want the historical data, back it up and verify it first, then manually copy a reviewed backup to the persistent directory while the application is closed. Never overwrite another database without a backup. The backup dialog now targets the active engine's actual database. Remove bootstrap credentials from the environment after successful setup.
+Run `python Accounts_3/main.py` from the repository root with the virtual environment active. The first-run initializer creates a new SQLite database and an administrator; existing databases are not reinitialized. For a portfolio demonstration, enter fictitious contact and product records only. If you need historical data, keep the private backup separate, and manually restore a reviewed copy to the persistent directory while the application is closed. Never overwrite another database without a backup. Remove bootstrap credentials from the environment after successful setup.
 
 ## Isolated smoke tests
 
 ```bash
 cd Accounts_3
 python -m unittest discover -s tests -v
+python tests/validate_fresh_database.py
 ```
 
-These tests exercise first-run schema/bootstrap, password hashing and verification, transaction relationships, audit logging, and headless import/display of placeholder widgets. They use synthetic records and in-memory SQLite, not the versioned database. The workflow covers Python 3.11 on Ubuntu and Windows, including data/resource path tests and a Windows PyInstaller package smoke test; verify the actual run under [Actions](https://github.com/noureddine-saadaoui/pythonApp/actions).
+These tests exercise first-run schema/bootstrap, password hashing and verification, transaction relationships, audit logging, and headless import/display of placeholder widgets. They use synthetic records and in-memory SQLite, not historical data. The separate fresh-database check initializes an empty SQLite file in an isolated temporary directory, closes and reopens it, verifies schema, synthetic administrator and integrity, then removes the temporary directory. CI also checks the historical file is absent from checkout and ignored by Git. The workflow is prepared for future pushes and pull requests targeting `main`. The workflow covers Python 3.11 on Ubuntu and Windows, including data/resource path tests and a Windows PyInstaller package smoke test; verify the actual run under [Actions](https://github.com/noureddine-saadaoui/pythonApp/actions).
 
 These tests do not prove production accounting accuracy, complete GUI workflows, backup/restore correctness, printing, or authorization security.
 
