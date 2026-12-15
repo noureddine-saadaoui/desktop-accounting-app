@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
                          QPushButton, QLabel, QFrame, QGridLayout, QApplication,
                          QMenuBar, QMenu, QAction, QDialog, QMessageBox)
 from PyQt5.QtCore import Qt
+from PyQt5.QtWidgets import QStyle
 from PyQt5.QtGui import QIcon, QFont, QPixmap
 import sys
 import os
@@ -100,14 +101,14 @@ class MainWindow(QMainWindow):
         """)
 
         # إضافة الأيقونات للقوائم
-        home_action = QAction(QIcon("images/home.png"), "الصفحة الرئيسية", self)
+        home_action = QAction(self.style().standardIcon(QStyle.SP_DirHomeIcon), "الصفحة الرئيسية", self)
         home_action.triggered.connect(self.show_home)
         menubar.addAction(home_action)
 
         file_menu = menubar.addMenu("ملف")
-        backup_action = QAction(QIcon("images/backup.png"), "النسخ الاحتياطي", self)
+        backup_action = QAction(self.style().standardIcon(QStyle.SP_DriveHDIcon), "النسخ الاحتياطي", self)
         backup_action.triggered.connect(self.show_backup_dialog)
-        exit_action = QAction(QIcon("images/exit.png"), "خروج", self)
+        exit_action = QAction(self.style().standardIcon(QStyle.SP_DialogCloseButton), "خروج", self)
         exit_action.triggered.connect(self.close)
         file_menu.addActions([backup_action, exit_action])
 
@@ -348,7 +349,11 @@ class MainWindow(QMainWindow):
 
     def show_backup_dialog(self):
         if self.engine:
-            dialog = BackupDialog(os.path.join(os.path.dirname(__file__), '..', 'accounting.db'))
+            db_path = self.engine.url.database
+            if not db_path or db_path == ':memory:':
+                QMessageBox.warning(self, "تنبيه", "لا توجد قاعدة بيانات محلية للنسخ الاحتياطي")
+                return
+            dialog = BackupDialog(db_path)
             dialog.exec_()
             
     def show_audit_log(self):

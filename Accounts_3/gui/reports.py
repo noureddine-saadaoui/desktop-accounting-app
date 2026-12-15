@@ -11,6 +11,7 @@ import xlsxwriter
 from reportlab.pdfgen import canvas
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
+from app_paths import arabic_font_path
 from datetime import datetime, timedelta
 import arabic_reshaper
 from bidi.algorithm import get_display
@@ -447,7 +448,7 @@ class ReportsWidget(QWidget):
             
         try:
             # إعداد الخط العربي
-            pdfmetrics.registerFont(TTFont('Arial', 'arial.ttf'))
+            pdfmetrics.registerFont(TTFont('Arial', str(arabic_font_path())))
             
             # إنشاء ملف PDF
             c = canvas.Canvas(file_name)

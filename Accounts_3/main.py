@@ -2,54 +2,81 @@ from PyQt5.QtWidgets import QApplication, QMessageBox
 from PyQt5.QtCore import Qt
 import sys
 import os
+import secrets
+from dotenv import load_dotenv
 from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, scoped_session
-from database.users import init_db
+from sqlalchemy.orm import Session
+from database.users import init_db, User
 from gui.main_window import MainWindow
+from app_paths import resource_path, data_directory, database_path, database_engine
+
+
+def load_style(app):
+    style_path = resource_path("gui", "style.qss")
+    app.setStyleSheet(style_path.read_text(encoding="utf-8"))
+
 
 def main():
+    engine = None
     try:
         app = QApplication(sys.argv)
         app.setLayoutDirection(Qt.RightToLeft)
-        
-        # تهيئة قاعدة البيانات
-        db_path = os.path.join(os.path.dirname(__file__), 'accounting.db')
-        engine = create_engine(f'sqlite:///{db_path}', echo=True)
-        
-        # إنشاء جلسة قاعدة البيانات
-        Session = scoped_session(sessionmaker(bind=engine))
-        
-        # إنشاء قاعدة البيانات إذا لم تكن موجودة
-        if not os.path.exists(db_path):
+
+        # Resolve the per-user data directory before reading local configuration.
+        directory = data_directory()
+        directory.mkdir(parents=True, exist_ok=True)
+        db_path = database_path()
+        load_dotenv(directory / ".env", override=False)
+        if not getattr(sys, "frozen", False):
+            load_dotenv(resource_path(".env"), override=False)
+
+        # Do not load or copy the historical database from the source/bundle.
+        engine = database_engine(db_path)
+        if not db_path.exists():
             init_db(engine)
-        
-        # تطبيق الثيم العربي
-        style_path = os.path.join(os.path.dirname(__file__), 'gui', 'style.qss')
-        if os.path.exists(style_path):
-            with open(style_path, 'r', encoding='utf-8') as style_file:
-                app.setStyleSheet(style_file.read())
-        else:
-            raise FileNotFoundError(f"Style file not found: {style_path}")
-        
-        # إنشاء النافذة الرئيسية
+
+        load_style(app)
         window = MainWindow(engine=engine)
         window.show()
-        
         return app.exec_()
-    except FileNotFoundError as fnf_error:
-        QMessageBox.critical(None, "خطأ", f"ملف مفقود: {str(fnf_error)}")
-        print(f"File not found: {fnf_error}")
+    except FileNotFoundError as error:
+        QMessageBox.critical(None, "خطأ", f"ملف مفقود: {error}")
         return 1
-    except Exception as e:
-        # Display an error message if an exception occurs
-        QMessageBox.critical(None, "خطأ", f"حدث خطأ أثناء تشغيل البرنامج: {str(e)}")
-        print(f"Error starting application: {e}")
+    except Exception as error:
+        QMessageBox.critical(None, "خطأ", f"حدث خطأ أثناء تشغيل البرنامج: {error}")
         return 1
     finally:
-        if 'Session' in locals():
-            # Remove the database session
-            Session.remove()
+        if engine is not None:
+            engine.dispose()
+
+
+def packaged_smoke_test():
+    """Exercise Qt resources and schema with synthetic data; no persistent DB or .env."""
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    os.environ["MPLBACKEND"] = "Agg"
+    app = QApplication([sys.argv[0]])
+    app.setLayoutDirection(Qt.RightToLeft)
+    load_style(app)
+    engine = create_engine("sqlite:///:memory:")
+    password = secrets.token_urlsafe(24)
+    os.environ.update({
+        "APP_ADMIN_USERNAME": "package-smoke-test",
+        "APP_ADMIN_PASSWORD": password,
+        "APP_ADMIN_FULL_NAME": "Synthetic User",
+        "APP_ADMIN_EMAIL": "demo@example.invalid",
+    })
+    try:
+        init_db(engine)
+        with Session(engine) as session:
+            user = session.query(User).one()
+            if not user.check_password(password) or not app.styleSheet():
+                return 1
+        return 0
+    finally:
+        engine.dispose()
+
 
 if __name__ == "__main__":
-    # Execute the main function and exit the program
+    if "--smoke-test" in sys.argv:
+        sys.exit(packaged_smoke_test())
     sys.exit(main())
