@@ -291,7 +291,7 @@ class MainWindow(QMainWindow):
             
     def show_advanced_reports(self):
         if self.engine:
-            self.setCentralWidget(AdvancedReportsWidget(self.engine))
+            self.setCentralWidget(AdvancedAnalyticsWidget(self.engine))
 
     def show_notifications_window(self):
         if hasattr(self, 'notification_system'):

@@ -100,6 +100,59 @@ class AccountingSmokeTests(unittest.TestCase):
             self.assertTrue(widget.findChildren(QLabel))
             widget.close()
 
+    def test_audit_log_export(self):
+        import csv
+        import tempfile
+        from pathlib import Path
+        from PyQt5.QtWidgets import QApplication, QFileDialog, QMessageBox
+        from gui.audit_log import AuditLogDialog
+        app = QApplication.instance() or QApplication([])
+        init_db(self.engine)
+        with Session(self.engine) as session:
+            user_id = session.query(User).one().id
+        AuditSystem(self.engine).log_action(user_id, "export-test", "products", 1)
+        dialog = AuditLogDialog(self.engine)
+        with tempfile.TemporaryDirectory() as directory:
+            for name in ("log.csv", "log.xlsx"):
+                path = Path(directory) / name
+                with patch.object(QFileDialog, "getSaveFileName", return_value=(str(path), "")), \
+                        patch.object(QMessageBox, "information") as success, \
+                        patch.object(QMessageBox, "critical") as failure:
+                    dialog.export_logs()
+                failure.assert_not_called()
+                success.assert_called_once()
+                self.assertGreater(path.stat().st_size, 0)
+            with open(Path(directory) / "log.csv", encoding="utf-8-sig", newline="") as file:
+                self.assertIn("export-test", [row[2] for row in csv.reader(file)])
+        dialog.close()
+
+    def test_advanced_reports_screen_opens(self):
+        from types import SimpleNamespace
+        from gui.advanced_reports import AdvancedAnalyticsWidget
+        from gui.main_window import MainWindow
+        from PyQt5.QtWidgets import QApplication
+        app = QApplication.instance() or QApplication([])
+        shown = []
+        window = SimpleNamespace(engine=self.engine, setCentralWidget=shown.append)
+        MainWindow.show_advanced_reports(window)
+        self.assertIsInstance(shown[0], AdvancedAnalyticsWidget)
+
+    def test_product_sales_history(self):
+        from types import SimpleNamespace
+        from gui.smart_alerts import SmartAlertSystem
+        init_db(self.engine)
+        with Session(self.engine) as session:
+            product = Product(name="Synthetic item", purchase_price=10, sale_price=15, quantity=4)
+            sale = Transaction(type=TransactionType.SALE, total_amount=30)
+            sale.items.append(TransactionItem(product=product, quantity=2, price=15))
+            session.add(sale)
+            session.commit()
+            history = SmartAlertSystem.get_product_sales_history(
+                SimpleNamespace(), session, product.id
+            )
+        self.assertEqual(history, [2])
+
+
 class PackagingPathTests(unittest.TestCase):
     def test_resource_path_locates_stylesheet(self):
         from app_paths import resource_path

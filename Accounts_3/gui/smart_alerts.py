@@ -1,7 +1,8 @@
 from PyQt5.QtCore import QObject, QTimer, pyqtSignal
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from database.models import Product, Transaction, Customer, TransactionType
+from database.models import (Product, Transaction, TransactionItem, Customer,
+                             TransactionType)
 from datetime import datetime, timedelta
 import numpy as np
 from scipy import stats
