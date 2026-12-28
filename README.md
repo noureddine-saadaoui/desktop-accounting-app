@@ -16,7 +16,7 @@ Educational prototype. It is not certified accounting software, and its financia
 | Sales and purchases | Implemented; barcode scanning and invoice printing are placeholders |
 | Income, expenses and financial reports | Implemented; results not validated |
 | Users, roles and hashed passwords | Implemented; password hashing is tested |
-| Audit log | Recording is tested; export fails (see limitations) |
+| Audit log | Recording and CSV/Excel export are tested |
 | Backup and restore | Implemented; restore not validated |
 | Dashboard and advanced analytics | Not implemented (placeholder screens) |
 
@@ -67,7 +67,7 @@ python -m unittest discover -s tests -v
 python tests/validate_fresh_database.py
 ```
 
-Ten tests cover the database schema, first start, password hashing, transaction relationships, the audit log and the loading of the interface. They use synthetic data only. The second script creates and checks a new database in a temporary folder.
+Thirteen tests cover the database schema, first start, password hashing, transaction relationships, the audit log and its export, one smart alert, and the loading of the interface. They use synthetic data only. The second script creates and checks a new database in a temporary folder.
 
 GitHub Actions runs these checks on Linux, then builds the Windows application and starts it in a smoke test. Complete user workflows, printing and restore are not tested.
 
@@ -83,7 +83,6 @@ The program is created in `dist/AccountingDesktop/`. No binary is published in t
 
 ## Known limitations
 
-- Exporting the audit log, opening advanced reports and one of the smart alerts fail because of missing imports.
 - Amounts are stored as floating-point numbers, which can cause rounding errors. A decimal type is needed for real accounting.
 - Dependencies use version ranges, so two installations can differ.
 
